@@ -102,6 +102,39 @@ def format_size(size: int) -> str:
     return f"{size / (1024 * 1024):.2f} MB"
 
 
+def parse_page_range(value: str, page_count: int) -> list[int]:
+    """Parse 1-based ranges like '1-3, 5' and return zero-based page indexes."""
+    if not value.strip():
+        raise ValueError("Enter a page range, such as 1-3 or 1, 3, 5-7.")
+    selected: list[int] = []
+    try:
+        for part in value.split(","):
+            part = part.strip()
+            if not part:
+                raise ValueError
+            if "-" in part:
+                bounds = part.split("-")
+                if len(bounds) != 2:
+                    raise ValueError
+                start, end = (int(bound.strip()) for bound in bounds)
+                if start > end:
+                    raise ValueError
+                pages = range(start, end + 1)
+            else:
+                pages = [int(part)]
+            for page_number in pages:
+                if page_number < 1 or page_number > page_count:
+                    raise ValueError
+                if page_number - 1 not in selected:
+                    selected.append(page_number - 1)
+    except ValueError:
+        raise ValueError(
+            f"Invalid page range. Use page numbers from 1 to {page_count}, "
+            "such as 1-3 or 1, 3, 5-7."
+        )
+    return selected
+
+
 if selected_tool == "Merge PDFs":
     st.subheader("Merge PDF files")
     files = st.file_uploader(
@@ -377,35 +410,5 @@ elif selected_tool == "QR Code":
             mime="image/png",
             key="download_qr",
         )
-
-
-def parse_page_range(value: str, page_count: int) -> list[int]:
-    """Parse 1-based ranges like '1-3, 5' and return zero-based page indexes."""
-    if not value.strip():
-        raise ValueError("Enter a page range, such as 1-3 or 1, 3, 5-7.")
-    selected: list[int] = []
-    try:
-        for part in value.split(","):
-            part = part.strip()
-            if not part:
-                raise ValueError
-            if "-" in part:
-                bounds = part.split("-")
-                if len(bounds) != 2:
-                    raise ValueError
-                start, end = (int(bound.strip()) for bound in bounds)
-                if start > end:
-                    raise ValueError
-                pages = range(start, end + 1)
-            else:
-                pages = [int(part)]
-            for page_number in pages:
-                if page_number < 1 or page_number > page_count:
-                    raise ValueError
-                if page_number - 1 not in selected:
-                    selected.append(page_number - 1)
-    except ValueError:
-        raise ValueError(f"Invalid page range. Use page numbers from 1 to {page_count}, such as 1-3 or 1, 3, 5-7.")
-    return selected
 
 
